@@ -12,21 +12,27 @@ Presents tags in a collapsible three-level tree (kind, file, entry) derived from
 |---|---|
 | `ctags-mode.el` | The entire mode, single file. |
 | `test/ctags-mode-test.el` | ERT suite: unit tests and real-ctags integration tests. |
-| `flake.nix` | `melpaBuild` package, patches the `ctags-program` default to the Nix universal-ctags binary, runs the ERT suite in `checks.default` against the installed package. |
+| `flake.nix` | `nagy.emacs` config of `github:nagy/common`, which supplies `melpaBuild`, the ERT run, the lint gate and the dev shell; plus the `checks.default` alias. It states nothing about the package itself: version, description, licence, homepage and maintainers come from the header of `ctags-mode.el`, the ctags pin is the `;; NIX-EMACS-PROGRAM:` annotation next to its defcustom. |
 | `TAGS.json` | Sample NDJSON output for manual testing. Not committed. |
 
 ## Build and test
 
+`nix flake check` builds `checks.ctags-mode` (the package, whose ERT phase runs
+`test/*-test.el`), `checks.lint` (package-lint and checkdoc) and
+`checks.treefmt`. `checks.default` is an alias for the same package.
+
 - `nix flake check` — the gate. Run before done.
-- `nix build` — the package.
-- `nix develop --command emacs -Q --batch -L . -L test -l
-  test/ctags-mode-test.el -f ert-run-tests-batch-and-exit` — ERT suite in the
-  dev shell, which provides Emacs, magit-section and ctags.
+- `nix build` — the package; `melpaBuild` runs the ERT suite.
+- `nix fmt` — treefmt and nixfmt. Never run the formatters standalone.
+- `nix develop --command emacs -Q --batch --eval '(package-initialize)' -L . -L
+  test -l test/ctags-mode-test.el -f ert-run-tests-batch-and-exit` — ERT suite in
+  the dev shell, which provides Emacs, magit-section and ctags. The
+  `package-initialize` call is what finds a dependency that sits in
+  `elpa/<pkg>-<version>` rather than directly on `load-path`.
 - Single test: the same command with `--eval '(ert-run-tests-batch-and-exit
   "ctags-mode-render-tree")'`.
 - Without Nix: `emacs -Q --batch -l magit-section -f batch-byte-compile
   ctags-mode.el`.
-- `nix fmt` — nixfmt through treefmt.
 
 For manual testing, generate `TAGS.json` with
 `ctags -R --output-format=json -f - > TAGS.json` and open it with `find-file`,
@@ -104,15 +110,20 @@ stores the directory path and a handler, `ctags--bookmark-handler`, which calls
 - Keep `ctags--check-ctags`. It runs `ctags --output-format=json --version` and
   checks the exit code, so Emacs' `etags` binary produces a clear user-error
   instead of a parse failure.
-- Do not drop the `postPatch` substitution in `flake.nix`. It replaces the string
-  literal `"ctags"` with the Nix store path to Universal Ctags, so users never
-  need to customize `ctags-program`.
-- Do not hand-bump `version`. The flake derives `0.1.0-unstable-YYYY-MM-DD` from
-  `inputs.self.sourceInfo.lastModifiedDate`.
-- `checks.default` loads the installed package, copies `test/` from the store and
-  runs the suite against it with ctags on `PATH`. `melpaBuild` leaves the test
-  tree out of the installed package, because MELPA file specs never descend into
-  subdirectories.
+- Do not drop the `;; NIX-EMACS-PROGRAM: ctags-program universal-ctags ctags`
+  line above the defcustom. The shared flake part substitutes the string literal
+  `"ctags"` with the Nix store path to Universal Ctags, so users never need to
+  customize `ctags-program`, and the build fails if the defcustom moves or its
+  default stops being a plain string.
+- Do not hand-bump a `version` in `flake.nix`, and do not restate package
+  metadata there. The flake reads the header and derives
+  `0.1.0-unstable-YYYY-MM-DD` from `inputs.self.sourceInfo.lastModifiedDate`;
+  the summary, URL, SPDX licence and maintainer address come from the header
+  too, so an address nixpkgs does not know stops evaluation.
+- `checks.ctags-mode` (aliased as `checks.default`) runs the ERT suite inside
+  the package build, against the byte-compiled sources. The part merges `test/`
+  into the build directory and leaves it out of the installed package, because
+  MELPA file specs never descend into subdirectories.
 
 ## Conventions
 
@@ -130,12 +141,14 @@ stores the directory path and a handler, `ctags--bookmark-handler`, which calls
   rendering, visiting, refresh, revert and bookmarks, and integration tests that
   drive the real Universal Ctags binary against a throwaway tree.
 - Buffer tests build fixtures with `json-serialize`, so no sample file is needed.
-- Integration tests call `skip-unless` when `ctags-program` sits off `PATH`, so
-  the other layers still run without ctags.
-- `checks.default` globs `test/*-test.el`, so a new test file needs no flake edit.
+- Integration tests call `skip-unless` when `ctags-program` is not executable,
+  so the other layers still run without ctags.
+- The shared flake part globs `test/*-test.el`, so a new test file needs no flake
+  edit.
 
 ## Dependencies
 
 - Emacs 30.1 or newer, for `defvar-keymap`.
 - `magit-section` 3.0 or newer, for the section tree.
-- Universal Ctags on `PATH`, or a value in `ctags-program`, for `ctags-run`.
+- Universal Ctags, which the package build pins into `ctags-program`; a
+  checkout without that build needs it on `PATH`.

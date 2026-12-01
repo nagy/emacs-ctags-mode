@@ -1,10 +1,12 @@
 ;;; ctags-mode.el --- Browse ctags JSON output in a collapsible tree -*- lexical-binding: t -*-
 
-;; Author: Daniel Nagy
+;; Author: Daniel Nagy <danielnagy@posteo.de>
+;; Maintainer: Daniel Nagy <danielnagy@posteo.de>
 ;; Version: 0.1.0
 ;; Keywords: tools, ctags
 ;; Package-Requires: ((emacs "30.1") (magit-section "3.0"))
 ;; URL: https://github.com/nagy/emacs-ctags-mode
+;; SPDX-License-Identifier: AGPL-3.0-or-later
 
 ;; This program is free software: you can redistribute it and/or modify
 ;; it under the terms of the GNU Affero General Public License as
@@ -71,6 +73,7 @@
                  (const :tag "By path then name" path))
   :group 'ctags)
 
+;; NIX-EMACS-PROGRAM: ctags-program universal-ctags ctags
 (defcustom ctags-program "ctags"
   "Path to the Universal Ctags executable.
 See URL `https://github.com/universal-ctags'.
