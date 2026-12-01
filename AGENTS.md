@@ -4,7 +4,7 @@
 
 `ctags-mode`: Emacs major mode for browsing the JSON output of Universal Ctags.
 Presents tags in a collapsible three-level tree (kind, file, entry) derived from
-`magit-section-mode`. Emacs 30.1 or newer. License: AGPL-3.0-or-later.
+`magit-section-mode`. Emacs 31.1 or newer. License: AGPL-3.0-or-later.
 
 ## Layout
 
@@ -148,7 +148,8 @@ stores the directory path and a handler, `ctags--bookmark-handler`, which calls
 
 ## Dependencies
 
-- Emacs 30.1 or newer, for `defvar-keymap`.
+- Emacs 31.1 or newer, the Emacs the build, lint gate and ERT phase run on.
+  Nothing in the code needs more than 30.1.
 - `magit-section` 3.0 or newer, for the section tree.
 - Universal Ctags, which the package build pins into `ctags-program`; a
   checkout without that build needs it on `PATH`.

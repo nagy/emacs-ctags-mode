@@ -4,7 +4,7 @@
 ;; Maintainer: Daniel Nagy <danielnagy@posteo.de>
 ;; Version: 0.1.0
 ;; Keywords: tools, ctags
-;; Package-Requires: ((emacs "30.1") (magit-section "3.0"))
+;; Package-Requires: ((emacs "31.1") (magit-section "3.0"))
 ;; URL: https://github.com/nagy/emacs-ctags-mode
 ;; SPDX-License-Identifier: AGPL-3.0-or-later
 
